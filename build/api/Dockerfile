@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 
-FROM golang:1.25.14 AS builder
+FROM golang:1.26.10 AS builder
 
 WORKDIR /src
 
