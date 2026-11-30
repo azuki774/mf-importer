@@ -11,12 +11,12 @@
       let
         pkgs = nixpkgs.legacyPackages.${system};
         
-        # Pin Go to specific version 1.25.14
-        go = pkgs.go_1_25.overrideAttrs (oldAttrs: rec {
-          version = "1.25.14";
+        # Pin Go to specific version 1.26.10
+        go = pkgs.go_1_26.overrideAttrs (oldAttrs: rec {
+          version = "1.26.10";
           src = pkgs.fetchurl {
             url = "https://go.dev/dl/go${version}.src.tar.gz";
-            hash = "sha256-noP0T1/ClzeIYbThbMaqEUvordeZP7POssUSOAqk1YI=";
+            hash = "sha256-/WPog7ovK/ypPBZGsx6+9j4rHk0rMXyXidl2po2B828=";
           };
         });
       in
