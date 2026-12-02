@@ -16,6 +16,7 @@
     "esbuild": true
   },
   "dependencies": {
+    "chart.js": "^4.6.2",
     "commander": "^15.0.0",
     "decimal.js": "^10.6.0",
     "nuxt": "^4.6.4",

@@ -40,6 +40,11 @@ export function assetPnlClass(value: AssetDecimal): string {
   return new Money(value).isNegative() ? 'text-red-700' : 'text-emerald-700'
 }
 
+export function assetDecimalToNumber(value: AssetDecimal): number | null {
+  // Chart values only; INT-backed decimals stay far below 2^53.
+  return value === null ? null : new Money(value).toNumber()
+}
+
 export function assetSourceLabel(source: AssetSource): string {
   return source === 'sbi' ? 'SBI' : 'NRKN'
 }
