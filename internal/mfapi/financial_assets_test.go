@@ -171,7 +171,7 @@ func TestFinancialDailyAndMonthlyBalances(t *testing.T) {
 	if err != nil || end.Items == nil || len(end.Items) != 0 {
 		t.Fatal("offset at end of period must be empty")
 	}
-	month, err := s.balances(ctx, openapi.GetFinancialAssetBalancesParams{From: financialTestDate("2000-01-02"), To: financialTestDate("2000-02-03"), Interval: financialTestPtr(openapi.Month)})
+	month, err := s.balances(ctx, openapi.GetFinancialAssetBalancesParams{From: financialTestDate("2000-01-02"), To: financialTestDate("2000-02-03"), Interval: financialTestPtr(openapi.GetFinancialAssetBalancesParamsIntervalMonth)})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -203,7 +203,7 @@ func TestFinancialBalanceValidation(t *testing.T) {
 	for _, p := range []openapi.GetFinancialAssetBalancesParams{
 		{From: date}, {To: date}, {From: date, To: date},
 		{At: financialTestPtr(time.Now()), From: date, To: financialTestDate("2000-01-02")},
-		{Limit: financialTestPtr(1)}, {Interval: financialTestPtr(openapi.Day)}, {Offset: financialTestPtr(0)},
+		{Limit: financialTestPtr(1)}, {Interval: financialTestPtr(openapi.GetFinancialAssetBalancesParamsIntervalDay)}, {Offset: financialTestPtr(0)},
 		{At: financialTestPtr(time.Now()), Offset: financialTestPtr(1)},
 		{From: date, To: financialTestDate("2000-01-02"), Offset: financialTestPtr(-1)},
 		{From: date, To: financialTestDate("2000-01-02"), Interval: financialTestPtr(openapi.GetFinancialAssetBalancesParamsInterval("week"))},
@@ -334,11 +334,11 @@ func TestFinancialBalanceOffsets(t *testing.T) {
 		from, to string
 		interval openapi.GetFinancialAssetBalancesParamsInterval
 	}{
-		{"1999-12-30", "2000-01-05", openapi.Day},   // Includes empty and partially missing periods.
-		{"2000-01-31", "2000-03-03", openapi.Day},   // Leap day.
-		{"1999-12-30", "2000-03-03", openapi.Month}, // Clipped first and last months.
-		{"2000-01-02", "2000-01-03", openapi.Month},
-		{"2000-01-31", "2000-03-01", openapi.Month},
+		{"1999-12-30", "2000-01-05", openapi.GetFinancialAssetBalancesParamsIntervalDay},   // Includes empty and partially missing periods.
+		{"2000-01-31", "2000-03-03", openapi.GetFinancialAssetBalancesParamsIntervalDay},   // Leap day.
+		{"1999-12-30", "2000-03-03", openapi.GetFinancialAssetBalancesParamsIntervalMonth}, // Clipped first and last months.
+		{"2000-01-02", "2000-01-03", openapi.GetFinancialAssetBalancesParamsIntervalMonth},
+		{"2000-01-31", "2000-03-01", openapi.GetFinancialAssetBalancesParamsIntervalMonth},
 	} {
 		t.Run(tc.from+"/"+tc.to+"/"+string(tc.interval), func(t *testing.T) {
 			p := openapi.GetFinancialAssetBalancesParams{From: financialTestDate(tc.from), To: financialTestDate(tc.to), Interval: &tc.interval}

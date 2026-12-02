@@ -340,3 +340,38 @@ func (d *DBClient) GetAssetHistoryByDate(ctx context.Context, date time.Time) (h
 	}
 	return history, nil
 }
+
+// assetHistoryDate は DATE 列との比較用に JST の暦日へ正規化する。
+// DATE に時刻は無いので文字列比較が最も正確で、セッションタイムゾーンにも依存しない。
+func assetHistoryDate(t time.Time) string {
+	return t.In(time.FixedZone("Asia/Tokyo", 9*60*60)).Format(time.DateOnly)
+}
+
+// 資産履歴を [from, to) の日付昇順で全件返す (期間集計向けの内部読み取り)。
+func (d *DBClient) ListAssetHistoriesInRange(ctx context.Context, from, to time.Time) (histories []model.AssetHistory, err error) {
+	err = d.Conn.WithContext(ctx).Table(tableNameAssetHistory).
+		Where("date >= ? AND date < ?", assetHistoryDate(from), assetHistoryDate(to)).
+		Order("date asc").
+		Find(&histories).Error
+	return histories, err
+}
+
+// 指定した暦日以前 (inclusive=false は厳密前) の最新の資産履歴を1件返す。存在しなければ nil。
+func (d *DBClient) LatestAssetHistory(ctx context.Context, at time.Time, inclusive bool) (*model.AssetHistory, error) {
+	op := "<"
+	if inclusive {
+		op = "<="
+	}
+	var history model.AssetHistory
+	err := d.Conn.WithContext(ctx).Table(tableNameAssetHistory).
+		Where("date "+op+" ?", assetHistoryDate(at)).
+		Order("date desc").Limit(1).
+		Take(&history).Error
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	return &history, nil
+}

@@ -61,17 +61,27 @@ func (s *Server) Start(ctx context.Context) error {
 }
 
 func registerAPI(gw *apigateway, r chi.Router) {
+	// v2 endpoints reject unknown, duplicated and empty query parameters before
+	// the generated binder so that clients get one uniform 400 shape.
+	allowedV2Query := func(p string) map[string]bool {
+		if p == "/v2/financial-assets/snapshots" || p == "/v2/financial-assets/balances" {
+			allowed := map[string]bool{"source": true, "from": true, "to": true, "limit": true, "offset": true}
+			if p == "/v2/financial-assets/balances" {
+				allowed["at"], allowed["interval"] = true, true
+			}
+			return allowed
+		}
+		if p == "/v2/asset-history" {
+			return map[string]bool{"at": true, "from": true, "to": true, "interval": true, "limit": true, "offset": true}
+		}
+		return nil
+	}
 	validateRaw := func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
 			p := strings.TrimPrefix(req.URL.Path, "/api")
-			if strings.HasPrefix(p, "/v2/financial-assets/") {
-				allowed := map[string]bool{}
-				if p == "/v2/financial-assets/snapshots" || p == "/v2/financial-assets/balances" {
-					allowed = map[string]bool{"source": true, "from": true, "to": true, "limit": true, "offset": true}
-				}
-				if p == "/v2/financial-assets/balances" {
-					allowed["at"], allowed["interval"] = true, true
-				}
+			// Unknown paths under /v2/financial-assets/ still validate, with an
+			// empty allow-list, so any query parameter on them is rejected.
+			if allowed := allowedV2Query(p); strings.HasPrefix(p, "/v2/financial-assets/") || p == "/v2/asset-history" || allowed != nil {
 				query, err := url.ParseQuery(req.URL.RawQuery)
 				if err != nil {
 					writeBadRequest(w)
@@ -104,7 +114,7 @@ func registerAPI(gw *apigateway, r chi.Router) {
 		})
 	}
 	openapi.HandlerWithOptions(gw, openapi.ChiServerOptions{BaseRouter: r, Middlewares: []openapi.MiddlewareFunc{validateRaw}, ErrorHandlerFunc: func(w http.ResponseWriter, req *http.Request, err error) {
-		if strings.HasPrefix(req.URL.Path, "/v2/financial-assets/") || strings.HasPrefix(req.URL.Path, "/api/v2/financial-assets/") {
+		if strings.HasPrefix(req.URL.Path, "/v2/financial-assets/") || strings.HasPrefix(req.URL.Path, "/api/v2/financial-assets/") || strings.HasPrefix(req.URL.Path, "/v2/asset-history") || strings.HasPrefix(req.URL.Path, "/api/v2/asset-history") {
 			writeBadRequest(w)
 			return
 		}

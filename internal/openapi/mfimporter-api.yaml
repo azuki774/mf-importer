@@ -338,6 +338,64 @@ paths:
         '500': { $ref: '#/components/responses/InternalError' }
       servers:
         - url: 'http://localhost:3000'
+  /v2/asset-history:
+    get:
+      summary: 資産履歴の現在・指定時点・期間推移を取得
+      description: >-
+        Money Forward ME の日次 asset_history を按分なしで返す。Query rules mirror
+        /v2/financial-assets/balances. With no time parameters, returns one
+        current point built from the row with the latest date (timestamp = now).
+        With at, returns one historical point using the latest row with
+        date <= at (inclusive). With from and to, returns daily or monthly points
+        over [from,to) in Asia/Tokyo; both dates are required and from must
+        precede to. interval (default day), limit and offset are valid only in
+        range mode. at cannot be combined with from/to; from/to cannot be
+        combined with interval, limit or offset unless both range dates are
+        provided. Each item has exactly one of timestamp (single mode) or
+        periodStart/periodEnd (range mode), with the other fields null. Invalid
+        parameter combinations return 400. offset skips calendar periods,
+        including periods with no data; offsets beyond the requested range
+        return empty items. Amounts are decimal strings of the stored integers
+        and stay null until the first row exists; rows are never summed because
+        assets are a stock. A period without a newer row carries the previous
+        row forward. Periods are ordered by periodStart. Continue with
+        offset + limit; fewer than limit items means the end of the result set.
+      operationId: get-asset-history
+      parameters:
+        - name: at
+          in: query
+          description: RFC 3339 inclusive cutoff; mutually exclusive with from/to.
+          schema: { type: string, format: date-time }
+        - name: from
+          in: query
+          description: Inclusive calendar date in Asia/Tokyo; requires to.
+          schema: { type: string, format: date }
+        - name: to
+          in: query
+          description: Exclusive calendar date in Asia/Tokyo; requires from.
+          schema: { type: string, format: date }
+        - name: interval
+          in: query
+          description: Range mode only; day or month.
+          schema: { type: string, enum: [day, month], default: day }
+        - name: limit
+          in: query
+          description: Range mode only; number of calendar periods per page.
+          schema: { type: integer, minimum: 1, maximum: 500, default: 100 }
+        - name: offset
+          in: query
+          description: Range mode only; number of calendar periods to skip.
+          schema: { type: integer, minimum: 0, default: 0 }
+      responses:
+        '200':
+          description: Asset history points
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AssetHistoryPage' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '500': { $ref: '#/components/responses/InternalError' }
+      servers:
+        - url: 'http://localhost:3000'
 components:
   parameters:
     Sources:
@@ -569,6 +627,40 @@ components:
         fetchedAt: { $ref: '#/components/schemas/NullableDateTime' }
         totals: { $ref: '#/components/schemas/Totals' }
       required: [source, snapshotId, fetchedAt, totals]
+    AssetHistoryPage:
+      type: object
+      description: >-
+        Always returns items. Single modes return exactly one item; range mode
+        emits one point per intersecting calendar period, including periods with
+        no data (null amounts); an exhausted page may be empty. limit and offset
+        apply only to range mode; results are not frozen between pages.
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/AssetHistoryPoint' }
+      required: [items]
+    AssetHistoryPoint:
+      type: object
+      description: >-
+        Exactly one mode is populated. Single mode uses timestamp and null
+        periodStart/periodEnd; range mode uses null timestamp and both
+        periodStart/periodEnd. Single mode's timestamp is the requested at, or
+        the current time when omitted. Range values use the latest row dated
+        strictly before each period end; values carry forward from before the
+        range and stay null until the first asset_history row. Amounts are
+        decimal strings of stored integers; null means no eligible row. Rows are
+        never summed because assets are a stock. Periods are ordered by
+        periodStart.
+      properties:
+        timestamp: { $ref: '#/components/schemas/NullableDateTime' }
+        periodStart: { $ref: '#/components/schemas/NullableDate' }
+        periodEnd: { $ref: '#/components/schemas/NullableDate' }
+        totalAmount: { $ref: '#/components/schemas/NullableDecimal' }
+        cashDepositCrypto: { $ref: '#/components/schemas/NullableDecimal' }
+        stocks: { $ref: '#/components/schemas/NullableDecimal' }
+        investmentTrusts: { $ref: '#/components/schemas/NullableDecimal' }
+        points: { $ref: '#/components/schemas/NullableDecimal' }
+      required: [timestamp, periodStart, periodEnd, totalAmount, cashDepositCrypto, stocks, investmentTrusts, points]
     Source:
       type: string
       enum: [sbi, nrkn]

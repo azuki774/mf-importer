@@ -27,6 +27,24 @@ func (e Source) Valid() bool {
 	}
 }
 
+// Defines values for GetAssetHistoryParamsInterval.
+const (
+	GetAssetHistoryParamsIntervalDay   GetAssetHistoryParamsInterval = "day"
+	GetAssetHistoryParamsIntervalMonth GetAssetHistoryParamsInterval = "month"
+)
+
+// Valid indicates whether the value is a known member of the GetAssetHistoryParamsInterval enum.
+func (e GetAssetHistoryParamsInterval) Valid() bool {
+	switch e {
+	case GetAssetHistoryParamsIntervalDay:
+		return true
+	case GetAssetHistoryParamsIntervalMonth:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for GetFinancialAssetBalancesParamsSource.
 const (
 	GetFinancialAssetBalancesParamsSourceNrkn GetFinancialAssetBalancesParamsSource = "nrkn"
@@ -47,16 +65,16 @@ func (e GetFinancialAssetBalancesParamsSource) Valid() bool {
 
 // Defines values for GetFinancialAssetBalancesParamsInterval.
 const (
-	Day   GetFinancialAssetBalancesParamsInterval = "day"
-	Month GetFinancialAssetBalancesParamsInterval = "month"
+	GetFinancialAssetBalancesParamsIntervalDay   GetFinancialAssetBalancesParamsInterval = "day"
+	GetFinancialAssetBalancesParamsIntervalMonth GetFinancialAssetBalancesParamsInterval = "month"
 )
 
 // Valid indicates whether the value is a known member of the GetFinancialAssetBalancesParamsInterval enum.
 func (e GetFinancialAssetBalancesParamsInterval) Valid() bool {
 	switch e {
-	case Day:
+	case GetFinancialAssetBalancesParamsIntervalDay:
 		return true
-	case Month:
+	case GetFinancialAssetBalancesParamsIntervalMonth:
 		return true
 	default:
 		return false
@@ -84,6 +102,23 @@ func (e ListFinancialAssetSnapshotsParamsSource) Valid() bool {
 // ApiError defines model for ApiError.
 type ApiError struct {
 	Error string `json:"error"`
+}
+
+// AssetHistoryPage Always returns items. Single modes return exactly one item; range mode emits one point per intersecting calendar period, including periods with no data (null amounts); an exhausted page may be empty. limit and offset apply only to range mode; results are not frozen between pages.
+type AssetHistoryPage struct {
+	Items []AssetHistoryPoint `json:"items"`
+}
+
+// AssetHistoryPoint Exactly one mode is populated. Single mode uses timestamp and null periodStart/periodEnd; range mode uses null timestamp and both periodStart/periodEnd. Single mode's timestamp is the requested at, or the current time when omitted. Range values use the latest row dated strictly before each period end; values carry forward from before the range and stay null until the first asset_history row. Amounts are decimal strings of stored integers; null means no eligible row. Rows are never summed because assets are a stock. Periods are ordered by periodStart.
+type AssetHistoryPoint struct {
+	CashDepositCrypto NullableDecimal  `json:"cashDepositCrypto"`
+	InvestmentTrusts  NullableDecimal  `json:"investmentTrusts"`
+	PeriodEnd         NullableDate     `json:"periodEnd"`
+	PeriodStart       NullableDate     `json:"periodStart"`
+	Points            NullableDecimal  `json:"points"`
+	Stocks            NullableDecimal  `json:"stocks"`
+	Timestamp         NullableDateTime `json:"timestamp"`
+	TotalAmount       NullableDecimal  `json:"totalAmount"`
 }
 
 // BalancePage Always returns items. Single modes return exactly one item; range mode emits one point per intersecting calendar period, including periods with no data (null totals and missingSources); an exhausted page may be empty. Sources contains exactly the requested sources. missingSources lists only sources with no eligible snapshot, not sources whose individual metrics are null. limit and offset apply only to range mode; results are not frozen between pages.
@@ -270,6 +305,30 @@ type GetRulesParams struct {
 	// Order sort order (asc|desc)
 	Order *string `form:"order,omitempty" json:"order,omitempty"`
 }
+
+// GetAssetHistoryParams defines parameters for GetAssetHistory.
+type GetAssetHistoryParams struct {
+	// At RFC 3339 inclusive cutoff; mutually exclusive with from/to.
+	At *time.Time `form:"at,omitempty" json:"at,omitempty"`
+
+	// From Inclusive calendar date in Asia/Tokyo; requires to.
+	From *openapi_types.Date `form:"from,omitempty" json:"from,omitempty"`
+
+	// To Exclusive calendar date in Asia/Tokyo; requires from.
+	To *openapi_types.Date `form:"to,omitempty" json:"to,omitempty"`
+
+	// Interval Range mode only; day or month.
+	Interval *GetAssetHistoryParamsInterval `form:"interval,omitempty" json:"interval,omitempty"`
+
+	// Limit Range mode only; number of calendar periods per page.
+	Limit *int `form:"limit,omitempty" json:"limit,omitempty"`
+
+	// Offset Range mode only; number of calendar periods to skip.
+	Offset *int `form:"offset,omitempty" json:"offset,omitempty"`
+}
+
+// GetAssetHistoryParamsInterval defines parameters for GetAssetHistory.
+type GetAssetHistoryParamsInterval string
 
 // GetFinancialAssetBalancesParams defines parameters for GetFinancialAssetBalances.
 type GetFinancialAssetBalancesParams struct {

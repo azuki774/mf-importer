@@ -181,3 +181,4 @@ test('スマートフォンで一覧・明細展開を操作できる', async ({
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
   await page.screenshot({ path: 'e2e/artifacts/assets-mobile.png', fullPage: true })
 })
+
