@@ -4,6 +4,7 @@ const route = useRoute()
 const navItems = [
   { label: '取り込み履歴', to: '/' },
   { label: '金融資産', to: '/assets' },
+  { label: '全資産', to: '/total-assets' },
   { label: 'ルール設定', to: '/rules' },
 ]
 </script>
