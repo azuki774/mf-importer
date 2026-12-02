@@ -1,11 +1,19 @@
 <script setup lang="ts">
-import type { AssetHistoryInterval } from '@/types/assetHistory'
+import type { AssetHistoryRange } from '@/types/assetHistory'
 import { formatAssetMoney } from '@/utils/financialAssetDecimal'
 
 useHead({ title: '全資産 | mf-importer' })
 
-const historyInterval = ref<AssetHistoryInterval>('day')
-const { points: historyPoints, pending: historyPending, error: historyError, refresh: refreshHistory } = useAssetHistory(historyInterval)
+const rangeOptions: { value: AssetHistoryRange, label: string }[] = [
+  { value: '1month', label: '1ヶ月' },
+  { value: '3months', label: '3ヶ月' },
+  { value: '1year', label: '1年' },
+  { value: '3years', label: '3年' },
+  { value: 'all', label: '全期間' },
+]
+const historyRange = ref<AssetHistoryRange>('all')
+const { points: historyPoints, pending: historyPending, error: historyError, refresh: refreshHistory } = useAssetHistory(historyRange)
+const historyInterval = computed(() => assetHistoryInterval(historyRange.value))
 const hasHistoryData = computed(() => (historyPoints.value ?? []).some(point => point.totalAmount !== null))
 const latestHistory = computed(() => {
   const list = historyPoints.value ?? []
@@ -33,12 +41,9 @@ const latestHistoryLabel = computed(() => {
       <div class="flex flex-wrap items-center justify-between gap-2">
         <h2 id="asset-history-heading" class="text-base font-semibold text-gray-900">資産の推移（積み上げ）</h2>
         <fieldset class="flex items-center gap-3 text-sm">
-          <legend class="sr-only">表示粒度</legend>
-          <label class="inline-flex items-center gap-1 cursor-pointer">
-            <input v-model="historyInterval" type="radio" name="asset-history-granularity" value="day" data-testid="asset-history-granularity-day" class="h-4 w-4 accent-primary-600">日次
-          </label>
-          <label class="inline-flex items-center gap-1 cursor-pointer">
-            <input v-model="historyInterval" type="radio" name="asset-history-granularity" value="month" data-testid="asset-history-granularity-month" class="h-4 w-4 accent-primary-600">月次
+          <legend class="sr-only">表示レンジ</legend>
+          <label v-for="option in rangeOptions" :key="option.value" class="inline-flex items-center gap-1 cursor-pointer">
+            <input v-model="historyRange" type="radio" name="asset-history-range" :value="option.value" :data-testid="`asset-history-range-${option.value}`" class="h-4 w-4 accent-primary-600">{{ option.label }}
           </label>
           <button class="rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm text-gray-700 hover:bg-gray-50 disabled:opacity-50" :disabled="historyPending" @click="refreshHistory()">
             {{ historyPending ? '読み込み中…' : '更新' }}
