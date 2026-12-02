@@ -256,6 +256,58 @@ func TestFinancialAssetMockUIScenarios(t *testing.T) {
 					t.Fatal("offset at end must return an empty array")
 				}
 			})
+
+			t.Run("asset history daily, monthly and single", func(t *testing.T) {
+				history := prefix + "/v2/asset-history"
+				current := getFinancialMockJSON[openapi.AssetHistoryPage](t, r, history)
+				if len(current.Items) != 1 || current.Items[0].Timestamp == nil || current.Items[0].PeriodStart != nil {
+					t.Fatal("current point shape")
+				}
+				requireFinancialDecimal(t, current.Items[0].TotalAmount, "210")
+
+				at := getFinancialMockJSON[openapi.AssetHistoryPage](t, r, history+"?at="+url.QueryEscape("2000-01-02T00:00:00+09:00"))
+				requireFinancialDecimal(t, at.Items[0].TotalAmount, "120")
+
+				daily := getFinancialMockJSON[openapi.AssetHistoryPage](t, r, history+"?from=2000-01-01&to=2000-01-05&limit=2")
+				if len(daily.Items) != 2 {
+					t.Fatal("missing first daily page")
+				}
+				requireFinancialDecimal(t, daily.Items[0].TotalAmount, "120")
+				requireFinancialDecimal(t, daily.Items[1].TotalAmount, "120") // 01-02 carries 01-01
+				dailyNext := getFinancialMockJSON[openapi.AssetHistoryPage](t, r, history+"?from=2000-01-01&to=2000-01-05&limit=2&offset=2")
+				requireFinancialDecimal(t, dailyNext.Items[0].TotalAmount, "130")
+				end := getFinancialMockJSON[openapi.AssetHistoryPage](t, r, history+"?from=2000-01-01&to=2000-01-05&offset=4")
+				if end.Items == nil || len(end.Items) != 0 {
+					t.Fatal("asset history pagination did not terminate")
+				}
+
+				month := getFinancialMockJSON[openapi.AssetHistoryPage](t, r, history+"?from=1999-12-01&to=2000-02-03&interval=month")
+				if len(month.Items) != 3 {
+					t.Fatalf("unexpected monthly page: %d", len(month.Items))
+				}
+				if month.Items[0].TotalAmount != nil {
+					t.Fatal("a period before the first row must be null")
+				}
+				requireFinancialDecimal(t, month.Items[1].TotalAmount, "200") // last row of January
+				requireFinancialDecimal(t, month.Items[2].TotalAmount, "210")
+				raw := getFinancialMockJSON[struct {
+					Items []map[string]json.RawMessage `json:"items"`
+				}](t, r, history+"?from=2000-01-01&to=2000-01-03")
+				if string(raw.Items[0]["totalAmount"]) != `"120"` || string(raw.Items[0]["timestamp"]) != "null" {
+					t.Fatal("amounts must be decimal strings, timestamp null in range mode")
+				}
+
+				for _, path := range []string{
+					"?cursor=old", "?at=2000-01-01T00:00:00Z&from=2000-01-01&to=2000-02-01",
+					"?from=2000-01-01", "?interval=week", "?limit=501", "?offset=-1",
+				} {
+					rec := httptest.NewRecorder()
+					r.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, history+path, nil))
+					if rec.Code != http.StatusBadRequest || !strings.Contains(rec.Header().Get("Content-Type"), "application/json") {
+						t.Fatalf("expected JSON 400 for %s%s", history, path)
+					}
+				}
+			})
 		})
 	}
 }

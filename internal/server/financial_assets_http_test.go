@@ -32,6 +32,10 @@ func (s *financialAssetHTTPService) GetFinancialAssetBalances(context.Context, o
 	s.called = true
 	return openapi.BalancePage{}, s.err
 }
+func (s *financialAssetHTTPService) GetAssetHistory(context.Context, openapi.GetAssetHistoryParams) (openapi.AssetHistoryPage, error) {
+	s.called = true
+	return openapi.AssetHistoryPage{}, s.err
+}
 
 func TestFinancialAssetHTTPResponses(t *testing.T) {
 	for _, tc := range []struct {
@@ -53,6 +57,13 @@ func TestFinancialAssetHTTPResponses(t *testing.T) {
 		{"wrong_endpoint_parameter", "/v2/financial-assets/snapshots?at=2000-01-01T00:00:00Z", nil, 400, false, "invalid request parameters"},
 		{"detail_parameter", "/v2/financial-assets/snapshots/fake-id?source=sbi", nil, 400, false, "invalid request parameters"},
 		{"invalid_encoding", "/v2/financial-assets/balances?unknown=%zz", nil, 400, false, "invalid request parameters"},
+		{"history_ok", "/v2/asset-history", nil, 200, true, ""},
+		{"history_invalid", "/v2/asset-history", model.ErrInvalidFinancialAssetRequest, 400, true, "invalid financial asset request"},
+		{"history_failure", "/v2/asset-history", errors.New("sensitive internal detail"), 500, true, "internal server error"},
+		{"history_unknown", "/v2/asset-history?cursor=old", nil, 400, false, "invalid request parameters"},
+		{"history_duplicate", "/v2/asset-history?limit=1&limit=2", nil, 400, false, "invalid request parameters"},
+		{"history_empty_param", "/v2/asset-history?interval=", nil, 400, false, "invalid request parameters"},
+		{"history_bad_bind", "/v2/asset-history?offset=nope", nil, 400, false, "invalid request parameters"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			svc := &financialAssetHTTPService{err: tc.err}

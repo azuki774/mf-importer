@@ -25,6 +25,7 @@ type APIService interface {
 	ListFinancialAssetSnapshots(context.Context, openapi.ListFinancialAssetSnapshotsParams) (openapi.SnapshotPage, error)
 	GetFinancialAssetSnapshot(context.Context, string) (openapi.SnapshotDetail, error)
 	GetFinancialAssetBalances(context.Context, openapi.GetFinancialAssetBalancesParams) (openapi.BalancePage, error)
+	GetAssetHistory(context.Context, openapi.GetAssetHistoryParams) (openapi.AssetHistoryPage, error)
 }
 
 func (a *apigateway) ListFinancialAssetSnapshots(w http.ResponseWriter, r *http.Request, p openapi.ListFinancialAssetSnapshotsParams) {
@@ -37,6 +38,10 @@ func (a *apigateway) GetFinancialAssetSnapshot(w http.ResponseWriter, r *http.Re
 }
 func (a *apigateway) GetFinancialAssetBalances(w http.ResponseWriter, r *http.Request, p openapi.GetFinancialAssetBalancesParams) {
 	v, err := a.APIService.GetFinancialAssetBalances(r.Context(), p)
+	a.writeFinancialAsset(w, v, err)
+}
+func (a *apigateway) GetAssetHistory(w http.ResponseWriter, r *http.Request, p openapi.GetAssetHistoryParams) {
+	v, err := a.APIService.GetAssetHistory(r.Context(), p)
 	a.writeFinancialAsset(w, v, err)
 }
 func (a *apigateway) writeFinancialAsset(w http.ResponseWriter, v any, err error) {
