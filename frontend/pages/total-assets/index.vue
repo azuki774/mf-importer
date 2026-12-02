@@ -34,7 +34,7 @@ const latestHistoryLabel = computed(() => {
   <div class="space-y-6">
     <div>
       <h1 class="text-xl font-semibold text-gray-900">全資産</h1>
-      <p class="mt-1 text-sm text-gray-500">Money Forward MEの資産履歴（預金・現金・暗号資産を含む全資産の推移）</p>
+      <p class="mt-1 text-sm text-gray-500">預金・現金・暗号資産を含む全資産の推移</p>
     </div>
 
     <section data-testid="asset-history-section" class="rounded-lg border border-gray-200 bg-white p-4 space-y-3" aria-labelledby="asset-history-heading">
