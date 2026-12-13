@@ -28,6 +28,7 @@
   },
   "overrides": {
     "cross-spawn": "^7.1.0",
+    "glob": "^14.0.9",
     "serialize-javascript": "^7.1.4",
     "shell-quote": "^1.12.0",
     "tar": "^8.0.2",
