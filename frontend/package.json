@@ -29,6 +29,13 @@
   "overrides": {
     "cross-spawn": "^7.1.0",
     "glob": "^14.0.9",
+    "postcss-selector-parser": "7.1.8",
+    "postcss-nested": {
+      "postcss-selector-parser": "6.1.6"
+    },
+    "tailwindcss": {
+      "postcss-selector-parser": "6.1.6"
+    },
     "serialize-javascript": "^7.1.4",
     "shell-quote": "^1.12.0",
     "tar": "^8.0.2",
