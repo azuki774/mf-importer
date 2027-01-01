@@ -36,8 +36,10 @@
     "tailwindcss": {
       "postcss-selector-parser": "6.1.6"
     },
+    "node-forge": "1.5.0",
     "serialize-javascript": "^7.1.4",
     "shell-quote": "^1.12.0",
+    "minimatch@^11.0.8": "11.0.25",
     "tar": "^8.0.2",
     "vite": "~8.3.8",
     "ws": "^8.23.0"
