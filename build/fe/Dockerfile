@@ -9,7 +9,7 @@ COPY ./frontend /frontend
 RUN npm run build
 
 FROM node:24-alpine AS runner
-RUN apk --update add tzdata
+RUN apk --update --no-cache upgrade && apk add --no-cache tzdata
 
 COPY --from=builder /frontend/.output/ ./src/.output
 COPY --from=builder /frontend/node_modules ./src/node_modules
